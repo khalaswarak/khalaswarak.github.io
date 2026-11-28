@@ -9,4 +9,5 @@
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
 
-
+/promo
+  X-Robots-Tag: noindex, nofollow
