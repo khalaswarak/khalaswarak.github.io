@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "dev.pages.khalaswarak.twa",
+        "sha256_cert_fingerprints": ["8E:DB:77:34:03:5B:CD:BC:1E:08:35:62:80:5F:51:55:CA:E4:1A:F9:F8:59:D0:4B:D4:10:6C:B1:F7:9A:87:69"]
+      }
+    }]
