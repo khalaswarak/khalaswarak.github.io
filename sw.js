@@ -1,6 +1,6 @@
-// خلص ورقك offline cache v81. NETWORK-FIRST (fresh when online, cache when offline/slow). Never touches /go/ or analytics pings.
-const CACHE = 'kw-offline-v81';
-const PRECACHE = ["/","/app.v81.css","/app.v81.js","/static/styles.css","/manifest.webmanifest","/icons/icon-64.png","/icons/icon-192.png","/icons/icon-512.png","/photos/brand.png","/assets/fonts/aime-300.woff2","/assets/fonts/aime-400.woff2","/assets/fonts/aime-700.woff2","/assets/fonts/aime-800.woff2","/assets/fonts/melange-grotesk-350.woff2","/assets/fonts/melange-grotesk-400.woff2","/assets/fonts/melange-grotesk-500.woff2","/assets/fonts/melange-grotesk-600.woff2"];
+// خلص ورقك offline cache v82. NETWORK-FIRST (fresh when online, cache when offline/slow). Never touches /go/ or analytics pings.
+const CACHE = 'kw-offline-v82';
+const PRECACHE = ["/","/app.v82.css","/app.v82.js","/static/styles.css","/manifest.webmanifest","/icons/icon-64.png","/icons/icon-192.png","/icons/icon-512.png","/photos/brand.png","/assets/fonts/aime-300.woff2","/assets/fonts/aime-400.woff2","/assets/fonts/aime-700.woff2","/assets/fonts/aime-800.woff2","/assets/fonts/melange-grotesk-350.woff2","/assets/fonts/melange-grotesk-400.woff2","/assets/fonts/melange-grotesk-500.woff2","/assets/fonts/melange-grotesk-600.woff2"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(PRECACHE.map((u) => fetch(u, { cache: 'reload' }).then((r) => { if (r.ok) return c.put(u === '/' ? '/shell' : u, r); }).catch(() => {})))).then(() => self.skipWaiting()));
 });
@@ -45,3 +45,20 @@ self.addEventListener('fetch', (e) => {
     }
   })());
 });
+
+const PUSH_API = 'https://khalaswarak-push.khalaswarak.workers.dev';
+self.addEventListener('push', (e) => {
+  e.waitUntil((async () => {
+    let m = { title: 'خلص ورقك', body: 'فيه تحديث جديد في التطبيق', url: '/' };
+    try { const r = await fetch(PUSH_API + '/latest', { cache: 'no-store' }); if (r.ok) m = await r.json(); } catch (err) {}
+    await self.registration.showNotification(m.title, { body: m.body, icon: '/icons/icon-192.png', badge: '/icons/icon-64.png', dir: 'rtl', lang: 'ar', tag: 'kw-' + (m.id || 'latest'), data: { url: m.url || '/' } });
+  })());
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    for (const c of cs) { if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
+})
