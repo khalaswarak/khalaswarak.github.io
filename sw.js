@@ -1,6 +1,6 @@
-// خلص ورقك offline cache v224. NETWORK-FIRST (fresh when online, cache when offline/slow). Never touches /go/ or analytics pings.
-const CACHE = 'kw-offline-v224-r2';
-const PRECACHE = ["/","/app.v224.js","/app.v224.css","/static/styles.css","/manifest.webmanifest","/icons/icon-64.png","/icons/icon-192.png","/icons/icon-512.png","/photos/brand.png","/assets/fonts/aime-300.woff2","/assets/fonts/aime-400.woff2","/assets/fonts/aime-700.woff2","/assets/fonts/aime-800.woff2","/assets/fonts/melange-grotesk-350.woff2","/assets/fonts/melange-grotesk-400.woff2","/assets/fonts/melange-grotesk-500.woff2","/assets/fonts/melange-grotesk-600.woff2"];
+// خلص ورقك offline cache v225. NETWORK-FIRST (fresh when online, cache when offline/slow). Never touches /go/ or analytics pings.
+const CACHE = 'kw-offline-v225-r2';
+const PRECACHE = ["/","/app.v225.js","/app.v225.css","/static/styles.css","/manifest.webmanifest","/icons/icon-64.png","/icons/icon-192.png","/icons/icon-512.png","/photos/brand.png","/assets/fonts/aime-300.woff2","/assets/fonts/aime-400.woff2","/assets/fonts/aime-700.woff2","/assets/fonts/aime-800.woff2","/assets/fonts/melange-grotesk-350.woff2","/assets/fonts/melange-grotesk-400.woff2","/assets/fonts/melange-grotesk-500.woff2","/assets/fonts/melange-grotesk-600.woff2"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(PRECACHE.map((u) => fetch(u, { cache: 'reload' }).then((r) => { if (r.ok) return c.put(u, r); }).catch(() => {})))).then(() => self.skipWaiting()));
 });
