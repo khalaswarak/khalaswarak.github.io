@@ -1,6 +1,6 @@
-// خلص ورقك offline cache v223. NETWORK-FIRST (fresh when online, cache when offline/slow). Never touches /go/ or analytics pings.
-const CACHE = 'kw-offline-v223-r2';
-const PRECACHE = ["/","/app.v223.js","/app.v223.css","/static/styles.css","/manifest.webmanifest","/icons/icon-64.png","/icons/icon-192.png","/icons/icon-512.png","/photos/brand.png","/assets/fonts/aime-300.woff2","/assets/fonts/aime-400.woff2","/assets/fonts/aime-700.woff2","/assets/fonts/aime-800.woff2","/assets/fonts/melange-grotesk-350.woff2","/assets/fonts/melange-grotesk-400.woff2","/assets/fonts/melange-grotesk-500.woff2","/assets/fonts/melange-grotesk-600.woff2"];
+// خلص ورقك offline cache v224. NETWORK-FIRST (fresh when online, cache when offline/slow). Never touches /go/ or analytics pings.
+const CACHE = 'kw-offline-v224-r2';
+const PRECACHE = ["/","/app.v224.js","/app.v224.css","/static/styles.css","/manifest.webmanifest","/icons/icon-64.png","/icons/icon-192.png","/icons/icon-512.png","/photos/brand.png","/assets/fonts/aime-300.woff2","/assets/fonts/aime-400.woff2","/assets/fonts/aime-700.woff2","/assets/fonts/aime-800.woff2","/assets/fonts/melange-grotesk-350.woff2","/assets/fonts/melange-grotesk-400.woff2","/assets/fonts/melange-grotesk-500.woff2","/assets/fonts/melange-grotesk-600.woff2"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(PRECACHE.map((u) => fetch(u, { cache: 'reload' }).then((r) => { if (r.ok) return c.put(u, r); }).catch(() => {})))).then(() => self.skipWaiting()));
 });
@@ -8,8 +8,20 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)); }
+async function withStaleFlag(res) {
+  const at = res.headers.get('X-KW-Cached-At') || '';
+  try {
+    const html = await res.clone().text();
+    const tag = '<script>window.__KW_STALE_AT__=' + JSON.stringify(at) + ';</script>';
+    const out = html.indexOf('</body>') >= 0 ? html.replace('</body>', tag + '</body>') : html + tag;
+    const h = new Headers(res.headers);
+    h.delete('X-KW-Cached-At');
+    h.set('Cache-Control', 'no-store');
+    return new Response(out, { status: res.status, headers: h });
+  } catch (e) { return res; }
+}
 function offlinePage() {
-  const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>مفيش نت | خلص ورقك</title><style>body{font-family:system-ui,Tahoma,sans-serif;background:#16213e;color:#fff;margin:0;padding:28px 20px;line-height:1.9}h1{font-size:20px;margin:0 0 10px}p{font-size:15px;opacity:.85;margin:0 0 18px}button{font:inherit;background:#f5c518;color:#16213e;border:0;border-radius:12px;padding:12px 22px;font-weight:700}a{color:#f5c518}</style></head><body><h1>مفيش نت</h1><p>مفيش اتصال بالنت، والصفحة دي مش محفوظة على جهازك.</p><p><button onclick="location.reload()">جرّب تاني</button></p><p><a href="/">الرئيسية</a></p></body></html>';
+  const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>مفيش نت | خلص ورقك</title><style>body{font-family:system-ui,Tahoma,sans-serif;background:#16213e;color:#fff;margin:0;padding:28px 20px;line-height:1.9}h1{font-size:20px;margin:0 0 10px}p{font-size:15px;opacity:.85;margin:0 0 18px}button{font:inherit;background:#f5c518;color:#16213e;border:0;border-radius:12px;padding:12px 22px;font-weight:700}a{color:#f5c518}</style></head><body><h1>مفيش نت</h1><p>الصفحة دي مش محفوظة على جهازك. وصّل النت وافتحها تاني.</p><p><button onclick="location.reload()">جرّب تاني</button></p><p><a href="/">الرئيسية</a></p></body></html>';
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 self.addEventListener('fetch', (e) => {
@@ -27,11 +39,17 @@ self.addEventListener('fetch', (e) => {
       try {
         const r = await Promise.race([fetch(req), timeout(5000)]);
         const ct = r.headers.get('content-type') || '';
-        if (ct.includes('text/html') && r.ok) cache.put(key, r.clone()); // never cache 404 or error pages
+        if (ct.includes('text/html') && r.ok) {
+          // stamp the copy with when it was taken, so the page can say how old it is
+          const body = await r.clone().blob();
+          const h = new Headers(r.headers);
+          h.set('X-KW-Cached-At', new Date().toISOString());
+          cache.put(key, new Response(body, { status: r.status, statusText: r.statusText, headers: h })).catch(() => {});
+        }
         return r;
       } catch (err) {
         const hit = await cache.match(key);
-        if (hit) return hit;
+        if (hit) return withStaleFlag(hit);
         return offlinePage();
       }
     })());
