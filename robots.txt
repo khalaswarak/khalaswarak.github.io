@@ -2,5 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /promo
 
-Sitemap: https://khalaswarak.pages.dev/sitemap-index.xml
 Sitemap: https://khalaswarak.pages.dev/sitemap.xml
